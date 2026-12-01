@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uk-stress"
+dynamic = ["version"]
+description = "Ukrainian lexical stress marks (U+0301) for TTS text: dictionary, Stanza heteronyms, an override lexicon and context rules."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    # Exact pin: uk_stress.marks replaces two private functions of this
+    # library (_create_stanza_pipeline, _accent_positions_from_values).
+    "ukrainian-word-stress==2.1.0",
+]
+keywords = ["ukrainian", "stress", "accent", "tts", "text-to-speech"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Ukrainian",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.optional-dependencies]
+# Heteronym disambiguation from context (disambiguation="stanza").
+stanza = ["stanza>=1.8"]
+test = ["pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/thesydoruk/uk-stress"
+
+[tool.setuptools.dynamic]
+version = { attr = "uk_stress.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+uk_stress = ["lexicon.txt", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
