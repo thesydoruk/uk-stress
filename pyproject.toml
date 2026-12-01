@@ -38,7 +38,7 @@ version = { attr = "uk_stress.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-uk_stress = ["lexicon.txt", "py.typed"]
+uk_stress = ["lexicon.txt", "variants.txt", "defaults.txt", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

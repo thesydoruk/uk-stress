@@ -21,10 +21,19 @@ it adds:
 - **An override lexicon** for words the dictionary lacks or stresses wrongly
   (`стіна́`, `йому́`, colloquial and vulgar words, hyphen stems like `не́будь` that
   cover `коли́-не́будь`). Your own file is laid over it.
-- **Homonym rules.** With Stanza, morphological tags pick the reading the
-  dictionary cannot (`зв'язку́` connection / `зв'я́зку` bundle, `помилки́` / `поми́лки`,
-  `бу́ти`). Without Stanza, nearby words decide a few common cases
-  (`зламати замо́к` / `відбудувати за́мок`, `пляшка ко́ли`).
+- **One mark per word.** Where the dictionary allows two accents (`ма́бу́ть`) a
+  table of variants keeps one (`мабу́ть`).
+- **Usual readings.** A heteronym nothing else resolved (`дя́кую`, `усі́`, `була́`)
+  takes the reading dialogue nearly always means, from a table of defaults, and
+  only if the dictionary offers that reading.
+- **Homonym and context rules.** With Stanza, morphological tags pick the reading
+  the dictionary cannot (`зв'язку́` connection / `зв'я́зку` bundle, `помилки́` /
+  `поми́лки`, `бу́ти`). Nearby words decide many more: `зламати замо́к` /
+  `відбудувати за́мок`, `пляшка ко́ли`, `до ме́не`, `ні́чого робити`, the case a
+  numeral or preposition asks for (`два ро́ки`), `сам` / `са́мий`.
+- **Names.** A capitalised word at the start of a sentence is read as the common
+  word (`Мені`, not the place name `Ме́ні`); a name in mid-sentence keeps its own
+  dictionary row.
 - **Text repair** before lookup: apostrophes that ASR or OCR dropped (`памятаєте` →
   `пам'ятаєте`), curly apostrophes, a spacing acute `´` used as a stress mark.
 - **Marks already in the text are kept**: a word somebody marked by hand keeps its
@@ -35,9 +44,9 @@ it adds:
 Not on PyPI; install from a tag:
 
 ```sh
-pip install "uk-stress @ git+https://github.com/thesydoruk/uk-stress@v0.1.0"
+pip install "uk-stress @ git+https://github.com/thesydoruk/uk-stress@v0.2.0"
 # with Stanza for heteronyms (~500 MB of models on first use):
-pip install "uk-stress[stanza] @ git+https://github.com/thesydoruk/uk-stress@v0.1.0"
+pip install "uk-stress[stanza] @ git+https://github.com/thesydoruk/uk-stress@v0.2.0"
 ```
 
 `ukrainian-word-stress` is pinned to an exact version: this package replaces two
@@ -46,13 +55,13 @@ of its private functions, so a new release of it needs a new release here.
 ## Usage
 
 ```python
-from uk_stress import apply_stress_marks, load_lexicon
-
-lexicon = load_lexicon("my_names.txt")          # built-in lexicon + your file on top
+from uk_stress import apply_stress_marks, load_defaults, load_lexicon, load_variants
 
 apply_stress_marks(
     text,
-    lexicon=lexicon,                # None: built-in lexicon only; {}: no lexicon
+    lexicon=load_lexicon("my_names.txt"),   # built-in lexicon + your file on top
+    variants=load_variants(),       # None (default) is the built-in table too
+    defaults=load_defaults(),       # load_defaults(builtin=False): leave heteronyms unmarked
     disambiguation="stanza",        # or "dictionary" (default)
     on_ambiguity="skip",            # unresolved heteronyms stay unmarked
     prefer_cpu=True,                # keep Stanza off the GPU your TTS model uses
@@ -96,12 +105,31 @@ Matching is case-insensitive and the case of the text is kept. Hyphenated words
 also match stem by stem. List only words with one reading: a heteronym in the
 lexicon is forced everywhere.
 
+A trailing `*` makes a line the stem of a name: `да́ймонд*` marks Да́ймонд,
+Да́ймонда, Да́ймонду (endings up to four letters), but only where nothing else has
+marked the word.
+
 ```
 # names
 ра́льф
-ра́льфа
-е́моджин
+е́моджин*
 ```
+
+### Variant and default tables
+
+Same idea, one stressed form per line, a trailing `*` for a beginning that covers
+every form starting with it (`кори́сн*`). `load_variants(path)` picks which of two
+dictionary accents to keep; `load_defaults(path)` gives a heteronym its usual
+reading. Either one only chooses among the accents the dictionary offers for that
+word, and never overrides a reading Stanza has singled out. Your file is laid
+over the built-in table and wins on a form both list.
+
+### Noun genders
+
+`noun_genders(text, disambiguation="stanza")` maps the start offset of each
+feminine and neuter noun to `"fem"` / `"neut"`, from the same Stanza pipeline.
+Number expansion uses it to write «дві дівчини», «одне запитання». Without
+Stanza it returns `{}`.
 
 ### Training a model on marked text
 
